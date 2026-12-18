@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import omit from 'lodash.omit';
 import {connect} from 'react-redux';
 import {setFontsLoaded} from '../reducers/fonts-loaded';
-import {loadFonts} from 'scratch-render-fonts';
+import {loadFonts} from '@turbowarp/scratch-render-fonts';
 
 /* Higher Order Component to provide behavior for loading fonts.
  * @param {React.Component} WrappedComponent component to receive fontsLoaded prop
