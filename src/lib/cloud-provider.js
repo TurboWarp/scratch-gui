@@ -1,5 +1,7 @@
+// Based on WebSocketProvider from TurboWarp/packager (src/scaffolding/cloud.js).
+// Method names are kept the same where possible so changes are easy to sync.
+
 import log from './log.js';
-import throttle from 'lodash.throttle';
 
 const anonymizeUsername = username => {
     if (/^player\d{2,7}$/i.test(username)) {
@@ -8,257 +10,231 @@ const anonymizeUsername = username => {
     return username;
 };
 
+const normalizeCloudHost = cloudHost => {
+    if (!cloudHost || (!cloudHost.includes('ws://') && !cloudHost.includes('wss://'))) {
+        return (location.protocol === 'http:' ? 'ws://' : 'wss://') + cloudHost;
+    }
+    return cloudHost;
+};
+
+/**
+ * @param {object} message A buffered message.
+ * @param {string} name Variable name.
+ * @returns {boolean} True if the message affects the variable.
+ */
+const messageAffectsVariable = (message, name) => message.name === name || message.new_name === name;
+
 class CloudProvider {
     /**
-     * A cloud data provider which creates and manages a web socket connection
-     * to the Scratch cloud data server. This provider is responsible for
-     * interfacing with the VM's cloud io device.
-     * @param {string} cloudHost The url for the cloud data server
-     * @param {VirtualMachine} vm The Scratch virtual machine to interface with
-     * @param {string} username The username to associate cloud data updates with
-     * @param {string} projectId The id associated with the project containing
-     * cloud data.
+     * Manages a WebSocket connection to a cloud variable server.
+     * Messages are buffered and sent together once the current frame's scripts finish.
+     * @param {string|string[]} cloudHost Servers to connect to. If an array, tries each one in turn.
+     * @param {VirtualMachine} vm The VM to send variable updates to.
+     * @param {string} username Username sent to the server.
+     * @param {string} projectId Project ID sent to the server.
      */
     constructor (cloudHost, vm, username, projectId) {
+        this.cloudHosts = (Array.isArray(cloudHost) ? cloudHost : [cloudHost]).map(normalizeCloudHost);
         this.vm = vm;
         this.username = anonymizeUsername(username);
         this.projectId = projectId;
-        this.cloudHost = cloudHost;
 
-        this.connectionAttempts = 0;
+        this.attemptedConnections = 0;
+        /** @type {Array<{method: string, name?: string, new_name?: string, value?: unknown}>} */
+        this.bufferedMessages = [];
+        this.scheduledBufferedSend = false;
+        /** @type {ReturnType<typeof setTimeout>|null} */
+        this.reconnectTimeout = null;
+        /** @type {WebSocket|null} */
+        this.ws = null;
 
-        // A queue of messages to send which were received before the
-        // connection was ready
-        this.queuedData = [];
+        this.openConnection = this.openConnection.bind(this);
+        this._scheduledSendBufferedMessages = this._scheduledSendBufferedMessages.bind(this);
 
         this.openConnection();
-
-        // Send a message to the cloud server at a rate of no more
-        // than 10 messages/sec.
-        // tw: we let cloud variables change at a greater rate
-        this.sendCloudData = throttle(this._sendCloudData, 50);
     }
 
     /**
-     * Open a new websocket connection to the clouddata server.
-     * @param {string} cloudHost The cloud data server to connect to.
+     * cloud-manager-hoc checks this to see if the provider is active.
+     * @returns {WebSocket|null} The current connection.
      */
-    openConnection () {
-        this.connectionAttempts += 1;
+    get connection () {
+        return this.ws;
+    }
 
+    openConnection () {
+        this.currentCloudHost = this.cloudHosts[this.attemptedConnections % this.cloudHosts.length];
+        this.attemptedConnections++;
         try {
-            // tw: only add ws:// or wss:// if it not already present in the cloudHost
-            if (!this.cloudHost || (!this.cloudHost.includes('ws://') && !this.cloudHost.includes('wss://'))) {
-                this.cloudHost = (location.protocol === 'http:' ? 'ws://' : 'wss://') + this.cloudHost;
-            }
-            this.connection = new WebSocket(this.cloudHost);
+            this.ws = new WebSocket(this.currentCloudHost);
         } catch (e) {
-            log.warn('Websocket support is not available in this browser', e);
-            this.connection = null;
+            log.warn('Could not open cloud connection', e);
+            this.ws = null;
             return;
         }
-
-        this.connection.onerror = this.onError.bind(this);
-        this.connection.onmessage = this.onMessage.bind(this);
-        this.connection.onopen = this.onOpen.bind(this);
-        this.connection.onclose = this.onClose.bind(this);
+        this.ws.onerror = this.onerror.bind(this);
+        this.ws.onmessage = this.onmessage.bind(this);
+        this.ws.onopen = this.onopen.bind(this);
+        this.ws.onclose = this.onclose.bind(this);
     }
 
-    onError (event) {
-        log.error(`Websocket connection error: ${JSON.stringify(event)}`);
-        // Error is always followed by close, which handles reconnect logic.
+    onerror (event) {
+        // Always followed by close, which handles reconnecting.
+        log.error('Cloud WebSocket error', event);
     }
 
-    onMessage (event) {
-        const messageString = event.data;
-        // Multiple commands can be received, newline separated
-        messageString.split('\n').forEach(message => {
-            if (message) { // .split can also contain '' in the array it returns
-                const parsedData = this.parseMessage(JSON.parse(message));
-                this.vm.postIOData('cloud', parsedData);
+    onmessage (event) {
+        for (const line of event.data.split('\n')) {
+            if (line) {
+                const parsed = JSON.parse(line);
+                if (parsed.method === 'set') {
+                    this.vm.postIOData('cloud', {
+                        varUpdate: {
+                            name: parsed.name,
+                            value: parsed.value
+                        }
+                    });
+                }
             }
-        });
+        }
     }
 
-    onOpen () {
-        // Reset connection attempts to 1 to make sure any subsequent reconnects
-        // use connectionAttempts=1 to calculate timeout
-        this.connectionAttempts = 1;
-        this.writeToServer('handshake');
-        log.info(`Successfully connected to clouddata server.`);
-
-        // Go through the queued data and send off messages that we weren't
-        // ready to send before
-        this.queuedData.forEach(data => {
-            this.sendCloudData(data);
+    onopen () {
+        this.attemptedConnections = 0;
+        this.writeToServer({
+            method: 'handshake'
         });
-        // Reset the queue
-        this.queuedData = [];
+        this.sendBufferedMessages();
+        log.info('Connected to cloud data server');
     }
 
-    onClose (e) {
-        // Code 4002 is "Username Error" -- do not try to reconnect
+    onclose (e) {
+        // https://github.com/TurboWarp/cloud-server/blob/master/doc/protocol.md#status-codes
         if (e && e.code === 4002) {
-            log.info('Cloud username is invalid. Not reconnecting.');
+            log.info('Cloud username is invalid; not reconnecting.');
             this.onInvalidUsername();
             return;
         }
-        // Code 4003 is "Overloaded" -- do not try to reconnect
         if (e && e.code === 4003) {
-            log.info('The server is full. Not reconnecting.');
+            log.info('Cloud server is full; not reconnecting.');
             return;
         }
-        // Code 4004 is "Project Unavailable" -- do not try to reconnect
         if (e && e.code === 4004) {
-            log.info('Cloud variables are disabled for this project. Not reconnecting.');
+            log.info('Cloud variables are disabled for this project; not reconnecting.');
             return;
         }
-        log.info(`WebSocket connection closed with code ${e && e.code}`);
-        const randomizedTimeout = this.randomizeDuration(this.exponentialTimeout());
-        this.setTimeout(this.openConnection.bind(this), randomizedTimeout);
+        const timeout = Math.random() * (Math.pow(2, Math.min(this.attemptedConnections + 1, 5)) - 1) * 1000;
+        log.info(`Cloud connection closed with code ${e && e.code}; reconnecting in ${Math.round(timeout)}ms`);
+        this.reconnectTimeout = setTimeout(this.openConnection, timeout);
     }
 
-    // tw: method called when username is invalid
-    onInvalidUsername () { /* no-op */ }
+    // replaced by cloud-manager-hoc
+    onInvalidUsername () {}
 
-    exponentialTimeout () {
-        return (Math.pow(2, Math.min(this.connectionAttempts, 5)) - 1) * 1000;
+    canWriteToServer () {
+        return !!this.ws && this.ws.readyState === WebSocket.OPEN;
     }
 
-    randomizeDuration (t) {
-        return Math.random() * t;
-    }
-
-    setTimeout (fn, time) {
-        log.info(`Reconnecting in ${(time / 1000).toFixed(1)}s, attempt ${this.connectionAttempts}`);
-        this._connectionTimeout = window.setTimeout(fn, time);
-    }
-
-    parseMessage (message) {
-        const varData = {};
-        switch (message.method) {
-        case 'set': {
-            varData.varUpdate = {
-                name: message.name,
-                value: message.value
-            };
-            break;
+    scheduleBufferedSend () {
+        if (!this.scheduledBufferedSend) {
+            this.scheduledBufferedSend = true;
+            // Runs after the current frame's scripts, so we send at most once per frame.
+            Promise.resolve().then(this._scheduledSendBufferedMessages);
         }
+    }
+
+    _scheduledSendBufferedMessages () {
+        this.scheduledBufferedSend = false;
+        if (this.canWriteToServer()) {
+            this.sendBufferedMessages();
         }
-        return varData;
     }
 
-    /**
-     * Format and send a message to the cloud data server.
-     * @param {string} methodName The message method, indicating the action to perform.
-     * @param {string} dataName The name of the cloud variable this message pertains to
-     * @param {string | number} dataValue The value to set the cloud variable to
-     * @param {string} dataNewName The new name for the cloud variable (if renaming)
-     */
-    writeToServer (methodName, dataName, dataValue, dataNewName) {
-        const msg = {};
-        msg.method = methodName;
-        msg.user = this.username;
-        msg.project_id = this.projectId;
-
-        // Optional string params can use simple falsey undefined check
-        if (dataName) msg.name = dataName;
-        if (dataNewName) msg.new_name = dataNewName;
-
-        // Optional number params need different undefined check
-        if (typeof dataValue !== 'undefined' && dataValue !== null) msg.value = dataValue;
-
-        const dataToWrite = JSON.stringify(msg);
-        if (this.connection && this.connection.readyState === WebSocket.OPEN) {
-            this.sendCloudData(dataToWrite);
-        } else if (msg.method === 'create' || msg.method === 'delete' || msg.method === 'rename') {
-            // Save data for sending when connection is open, iff the data
-            // is a create, rename, or  delete
-            this.queuedData.push(dataToWrite);
+    sendBufferedMessages () {
+        for (const message of this.bufferedMessages) {
+            this.writeToServer(message);
         }
-
+        this.bufferedMessages.length = 0;
     }
 
-    /**
-     * Send a formatted message to the cloud data server.
-     * @param {string} data The formatted message to send.
-     */
-    _sendCloudData (data) {
-        this.connection.send(`${data}\n`);
+    bufferedWriteToServer (message) {
+        this.bufferedMessages.push(message);
+        this.scheduleBufferedSend();
     }
 
-    /**
-     * Provides an API for the VM's cloud IO device to create
-     * a new cloud variable on the server.
-     * @param {string} name The name of the variable to create
-     * @param {string | number} value The value of the new cloud variable.
-     */
+    writeToServer (message) {
+        message.user = this.username;
+        message.project_id = this.projectId;
+        this.ws.send(JSON.stringify(message));
+    }
+
+    handleUpdateVariable (name, value) {
+        // If this variable's latest buffered message is a set, replace its value.
+        // Stop at any other message for it so eg. set, delete, set stays in order.
+        for (let i = this.bufferedMessages.length - 1; i >= 0; i--) {
+            const message = this.bufferedMessages[i];
+            if (messageAffectsVariable(message, name)) {
+                if (message.method === 'set') {
+                    message.value = value;
+                    return;
+                }
+                break;
+            }
+        }
+        this.bufferedWriteToServer({
+            method: 'set',
+            name,
+            value
+        });
+    }
+
     createVariable (name, value) {
-        this.writeToServer('create', name, value);
+        this.bufferedWriteToServer({
+            method: 'create',
+            name,
+            value
+        });
     }
 
-    /**
-     * Provides an API for the VM's cloud IO device to update
-     * a cloud variable on the server.
-     * @param {string} name The name of the variable to update
-     * @param {string | number} value The new value for the variable
-     */
     updateVariable (name, value) {
-        this.writeToServer('set', name, value);
+        this.handleUpdateVariable(name, value);
     }
 
-    /**
-     * Provides an API for the VM's cloud IO device to rename
-     * a cloud variable on the server.
-     * @param {string} oldName The old name of the variable to rename
-     * @param {string} newName The new name for the cloud variable.
-     */
     renameVariable (oldName, newName) {
-        this.writeToServer('rename', oldName, null, newName);
+        this.bufferedWriteToServer({
+            method: 'rename',
+            name: oldName,
+            new_name: newName
+        });
     }
 
-    /**
-     * Provides an API for the VM's cloud IO device to delete
-     * a cloud variable on the server.
-     * @param {string} name The name of the variable to delete
-     */
     deleteVariable (name) {
-        this.writeToServer('delete', name);
+        this.bufferedWriteToServer({
+            method: 'delete',
+            name
+        });
     }
 
     /**
-     * Closes the connection to the web socket and clears the cloud
-     * provider of references related to the cloud data project.
+     * Close without reconnecting and drop all references to the project.
      */
     requestCloseConnection () {
-        if (this.connection &&
-            this.connection.readyState !== WebSocket.CLOSING &&
-            this.connection.readyState !== WebSocket.CLOSED) {
-            log.info('Request close cloud connection without reconnecting');
-            // Remove listeners, after this point we do not want to react to connection updates
-            this.connection.onclose = () => {};
-            this.connection.onerror = () => {};
-            this.connection.close();
+        if (this.ws) {
+            log.info('Closing cloud connection without reconnecting');
+            this.ws.onclose = null;
+            this.ws.onerror = null;
+            this.ws.onmessage = null;
+            this.ws.onopen = null;
+            this.ws.close();
         }
-        this.clear();
-    }
-
-    /**
-     * Clear this provider of references related to the project
-     * and current state.
-     */
-    clear () {
-        this.connection = null;
+        clearTimeout(this.reconnectTimeout);
+        this.reconnectTimeout = null;
+        this.ws = null;
         this.vm = null;
         this.username = null;
         this.projectId = null;
-        if (this._connectionTimeout) {
-            clearTimeout(this._connectionTimeout);
-            this._connectionTimeout = null;
-        }
-        this.connectionAttempts = 0;
+        this.bufferedMessages.length = 0;
     }
-
 }
 
 export default CloudProvider;
