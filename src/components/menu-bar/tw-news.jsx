@@ -15,11 +15,9 @@ const NewsBody = () => (
         lang="en"
     >
         <div>
-            {/* eslint-disable-next-line max-len */}
             {'A bug in Chrome 157 and Edge 157 broke our open and save file dialogs.'}
         </div>
         <div>
-            {/* eslint-disable-next-line max-len */}
             {'Until you update to 158 or newer, saving projects will always download a new copy of your project instead of overwriting the original file.'}
         </div>
     </div>

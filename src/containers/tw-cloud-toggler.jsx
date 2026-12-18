@@ -9,7 +9,6 @@ import isScratchDesktop from '../lib/isScratchDesktop';
 const messages = defineMessages({
     cloudUnavailableAlert: {
         defaultMessage: 'Cannot use cloud variables, most likely because you opened the editor.',
-        // eslint-disable-next-line max-len
         description: 'Message displayed when clicking on the option to toggle cloud variables when cloud variables are not available',
         id: 'tw.menuBar.cloudUnavailableAlert'
     }
@@ -25,7 +24,6 @@ class CloudVariablesToggler extends React.Component {
     toggleCloudVariables () {
         if (!this.props.canUseCloudVariables) {
             const message = this.props.intl.formatMessage(messages.cloudUnavailableAlert);
-            // eslint-disable-next-line no-alert
             alert(message);
             return;
         }
@@ -33,9 +31,7 @@ class CloudVariablesToggler extends React.Component {
     }
     render () {
         const {
-            /* eslint-disable no-unused-vars */
             children,
-            /* eslint-enable no-unused-vars */
             ...props
         } = this.props;
         return this.props.children(this.toggleCloudVariables, props);

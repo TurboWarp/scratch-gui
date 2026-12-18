@@ -27,8 +27,8 @@ const AppStateHOC = function (WrappedComponent, localesOnly) {
     class AppStateWrapper extends React.Component {
         constructor (props) {
             super(props);
-            let initialState = {};
-            let reducers = {};
+            let initialState;
+            let reducers;
             let enhancer;
 
             let initializedLocales = localesInitialState;
@@ -107,9 +107,9 @@ const AppStateHOC = function (WrappedComponent, localesOnly) {
         }
         render () {
             const {
-                isFullScreen, // eslint-disable-line no-unused-vars
-                isPlayerOnly, // eslint-disable-line no-unused-vars
-                showTelemetryModal, // eslint-disable-line no-unused-vars
+                isFullScreen,
+                isPlayerOnly,
+                showTelemetryModal,
                 ...componentProps
             } = this.props;
             return (

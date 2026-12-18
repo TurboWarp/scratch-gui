@@ -22,7 +22,6 @@ class FeaturedProjects extends React.Component {
     }
     componentDidUpdate (prevProps) {
         if (this.props.projectId === '0' && prevProps.projectId === null) {
-            // eslint-disable-next-line react/no-did-update-set-state
             this.setState({
                 opened: true,
                 transition: false

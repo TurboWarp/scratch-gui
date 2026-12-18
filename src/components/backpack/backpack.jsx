@@ -90,7 +90,6 @@ const Backpack = ({
                 onMouseEnter={onMouseEnter}
                 onMouseLeave={onMouseLeave}
             >
-                {/* eslint-disable-next-line no-negated-condition */}
                 {error !== false ? (
                     <div className={styles.statusMessage}>
                         <FormattedMessage

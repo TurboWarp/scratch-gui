@@ -2,7 +2,6 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import styles from './drag-layer.css';
 
-/* eslint no-confusing-arrow: ["error", {"allowParens": true}] */
 const DragLayer = ({dragging, img, currentOffset}) => (dragging ? (
     <div className={styles.dragLayer}>
         <div

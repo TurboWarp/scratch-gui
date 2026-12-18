@@ -44,7 +44,6 @@ class FileInput extends React.Component {
                 {this.props.files ? (
                     <FormattedMessage
                         defaultMessage="Selected: {names}"
-                        // eslint-disable-next-line max-len
                         description="Appears in a file selector when a file is selected. {names} could be a string like 'fetch.js, network.js'"
                         id="tw.fileInput.selected"
                         values={{

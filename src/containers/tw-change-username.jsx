@@ -24,7 +24,6 @@ class ChangeUsername extends React.Component {
     }
     changeUsername () {
         if (this.props.running && !isScratchDesktop()) {
-            // eslint-disable-next-line no-alert
             alert(this.props.intl.formatMessage(messages.cannotChangeWhileRunning));
             return;
         }

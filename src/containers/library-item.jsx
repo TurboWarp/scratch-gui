@@ -7,7 +7,6 @@ import LibraryItemComponent from '../components/library-item/library-item.jsx';
 
 const messages = defineMessages({
     incompatible: {
-        // eslint-disable-next-line max-len
         defaultMessage: 'This extension is incompatible with Scratch. Projects made with it cannot be uploaded to the Scratch website. Are you sure you want to enable it?',
         description: 'Confirm loading Scratch-incompatible extension',
         id: 'tw.confirmIncompatibleExtension'
@@ -52,7 +51,6 @@ class LibraryItem extends React.PureComponent {
             !this.props.favorite &&
             this.props.incompatibleWithScratch &&
             !e.shiftKey &&
-            // eslint-disable-next-line no-alert
             !confirm(this.props.intl.formatMessage(messages.incompatible))
         ) {
             return;

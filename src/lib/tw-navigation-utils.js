@@ -18,7 +18,6 @@ const searchParamsToString = params => {
         newSearch = `?${newSearch}`;
         newSearch = newSearch
             // Remove '=' from empty values
-            // eslint-disable-next-line no-div-regex
             .replace(/=(?=$|&)/g, '')
             // Decode / and : (common in project_url setting)
             .replace(/%2F/g, '/')

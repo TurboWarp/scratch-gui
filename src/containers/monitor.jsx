@@ -181,7 +181,7 @@ class Monitor extends React.Component {
             if (numberOfColumns > 1) {
                 const msg = this.props.intl.formatMessage(messages.columnPrompt, {numberOfColumns});
                 // prompt() returns Promise in desktop app
-                columnNumber = parseInt(await prompt(msg), 10); // eslint-disable-line no-alert
+                columnNumber = parseInt(await prompt(msg), 10);
             }
             let newListValue;
             if (isNaN(columnNumber) || numberOfColumns === 1) {
@@ -254,18 +254,18 @@ Monitor.propTypes = {
     min: PropTypes.number,
     mode: PropTypes.oneOf(['default', 'slider', 'large', 'list']),
     monitorLayout: PropTypes.shape({
-        monitors: PropTypes.object, // eslint-disable-line react/forbid-prop-types
-        savedMonitorPositions: PropTypes.object // eslint-disable-line react/forbid-prop-types
+        monitors: PropTypes.object,
+        savedMonitorPositions: PropTypes.object
     }).isRequired,
     onDragEnd: PropTypes.func.isRequired,
-    opcode: PropTypes.string.isRequired, // eslint-disable-line react/no-unused-prop-types
-    params: PropTypes.object, // eslint-disable-line react/no-unused-prop-types, react/forbid-prop-types
+    opcode: PropTypes.string.isRequired,
+    params: PropTypes.object,
     removeMonitorRect: PropTypes.func.isRequired,
     resizeMonitorRect: PropTypes.func.isRequired,
-    spriteName: PropTypes.string, // eslint-disable-line react/no-unused-prop-types
+    spriteName: PropTypes.string,
     targetId: PropTypes.string,
     theme: PropTypes.instanceOf(Theme),
-    toolboxXML: PropTypes.string, // eslint-disable-line react/no-unused-prop-types
+    toolboxXML: PropTypes.string,
     value: PropTypes.oneOfType([
         PropTypes.string,
         PropTypes.number,
@@ -273,7 +273,7 @@ Monitor.propTypes = {
             PropTypes.string,
             PropTypes.number
         ]))
-    ]), // eslint-disable-line react/no-unused-prop-types
+    ]),
     vm: PropTypes.instanceOf(VM),
     width: PropTypes.number,
     x: PropTypes.number,
