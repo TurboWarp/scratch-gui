@@ -20,11 +20,6 @@
     "test:unit": "node --import ./test/register-hooks.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.mjs\"",
     "watch": "webpack --colors --watch"
   },
-  "config": {
-    "commitizen": {
-      "path": "cz-conventional-changelog"
-    }
-  },
   "dependencies": {
     "@microbit/microbit-universal-hex": "0.2.2",
     "@turbowarp/jszip": "^4.0.0",
