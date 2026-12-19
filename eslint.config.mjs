@@ -7,7 +7,6 @@ import globals from 'globals';
 export default defineConfig(
     globalIgnores([
         'build/',
-        'dist/',
         'test/',
         'src/examples/',
         'src/addons/ScratchAddons/',
