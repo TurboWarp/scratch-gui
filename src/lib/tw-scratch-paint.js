@@ -10,6 +10,7 @@ const getRealScratchPaint = () => {
 
 const PaintEditor = props => React.createElement(getRealScratchPaint().default, props);
 
+const PLACEHOLDER_STATE = {};
 let hasSetupReducer = false;
 const ScratchPaintReducer = (state, action) => {
     if (!hasSetupReducer && action.type === 'scratch-gui/navigation/ACTIVATE_TAB' && action.activeTabIndex === 1) {
@@ -18,7 +19,7 @@ const ScratchPaintReducer = (state, action) => {
     if (hasSetupReducer) {
         return getRealScratchPaint().ScratchPaintReducer(state, action);
     }
-    return {};
+    return PLACEHOLDER_STATE;
 };
 
 export {
