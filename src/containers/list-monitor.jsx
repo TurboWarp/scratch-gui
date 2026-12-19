@@ -6,7 +6,12 @@ import {connect} from 'react-redux';
 import {getEventXY} from '../lib/touch-utils';
 import {getVariableValue, setVariableValue} from '../lib/variable-utils';
 import ListMonitorComponent from '../components/monitor/list-monitor.jsx';
+import {getMonitorValue} from '../lib/monitor-adapter.js';
+import ListViewportTracker from '../lib/tw-list-monitor-viewport.js';
 import {safeStringify} from '../lib/tw-safe-stringify.js';
+
+const EMPTY_LIST = [];
+const normalizeListValue = value => (Array.isArray(value) ? value : EMPTY_LIST);
 
 class ListMonitor extends React.Component {
     constructor (props) {
@@ -19,16 +24,48 @@ class ListMonitor extends React.Component {
             'handleKeyPress',
             'handleFocus',
             'handleAdd',
+            'handleAfterExecute',
+            'handleRowsRendered',
             'handleResizeMouseDown'
         ]);
 
+        const initialValue = normalizeListValue(getMonitorValue(props.vm, props.id));
+        this.viewportTracker = new ListViewportTracker(initialValue);
         this.state = {
             activeIndex: null,
             activeValue: null,
             inputDidChange: false,
+            value: initialValue,
+            version: 0,
             width: props.width || 100,
             height: props.height || 200
         };
+    }
+
+    componentDidMount () {
+        this.props.vm.runtime.on('AFTER_EXECUTE', this.handleAfterExecute);
+    }
+
+    componentWillUnmount () {
+        this.props.vm.runtime.off('AFTER_EXECUTE', this.handleAfterExecute);
+    }
+
+    handleRowsRendered ({overscanStartIndex, overscanStopIndex}) {
+        this.viewportTracker.setRenderedRange(this.state.value, overscanStartIndex, overscanStopIndex);
+    }
+
+    handleAfterExecute () {
+        const monitor = this.props.vm.runtime.getMonitorState().get(this.props.id);
+        if (!monitor || !monitor.visible) {
+            return;
+        }
+        const list = normalizeListValue(monitor.value);
+        if (this.viewportTracker.update(list)) {
+            this.setState(prevState => ({
+                value: list,
+                version: prevState.version + 1
+            }));
+        }
     }
 
     handleActivate (index) {
@@ -39,7 +76,7 @@ class ListMonitor extends React.Component {
 
         this.setState({
             activeIndex: index,
-            activeValue: safeStringify(this.props.value[index]),
+            activeValue: safeStringify(this.state.value[index]),
             inputDidChange: false
         });
     }
@@ -81,10 +118,10 @@ class ListMonitor extends React.Component {
         else if (e.key === 'ArrowDown') navigateDirection = 1;
         if (navigateDirection) {
             this.handleDeactivate(); // Submit in-progress edits
-            const newIndex = this.wrapListIndex(previouslyActiveIndex + navigateDirection, this.props.value.length);
+            const newIndex = this.wrapListIndex(previouslyActiveIndex + navigateDirection, this.state.value.length);
             this.setState({
                 activeIndex: newIndex,
-                activeValue: safeStringify(this.props.value[newIndex]),
+                activeValue: safeStringify(this.state.value[newIndex]),
                 inputDidChange: false
             });
             e.preventDefault(); // Stop default tab behavior, handled by this state change
@@ -187,6 +224,8 @@ class ListMonitor extends React.Component {
                 activeIndex={this.state.activeIndex}
                 activeValue={this.state.activeValue}
                 height={this.state.height}
+                value={this.state.value}
+                version={this.state.version}
                 width={this.state.width}
                 onActivate={this.handleActivate}
                 onAdd={this.handleAdd}
@@ -196,6 +235,7 @@ class ListMonitor extends React.Component {
                 onKeyPress={this.handleKeyPress}
                 onRemove={this.handleRemove}
                 onResizeMouseDown={this.handleResizeMouseDown}
+                onRowsRendered={this.handleRowsRendered}
             />
         );
     }
@@ -203,25 +243,20 @@ class ListMonitor extends React.Component {
 
 ListMonitor.propTypes = {
     height: PropTypes.number,
-    id: PropTypes.string,
+    id: PropTypes.string.isRequired,
     customStageSize: PropTypes.shape({
         width: PropTypes.number,
         height: PropTypes.number
     }),
     targetId: PropTypes.string,
-    value: PropTypes.oneOfType([
-        PropTypes.number,
-        PropTypes.string
-    ]),
-    vm: PropTypes.instanceOf(VM),
+    vm: PropTypes.instanceOf(VM).isRequired,
     width: PropTypes.number,
     x: PropTypes.number,
     y: PropTypes.number
 };
 
 const mapStateToProps = state => ({
-    customStageSize: state.scratchGui.customStageSize,
-    vm: state.scratchGui.vm
+    customStageSize: state.scratchGui.customStageSize
 });
 
 export default connect(mapStateToProps)(ListMonitor);

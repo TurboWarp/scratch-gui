@@ -4,6 +4,7 @@ import {MAXIMUM_CLOUD_VARIABLES} from '../lib/tw-cloud-limits';
 
 const SET_VM = 'scratch-gui/vm/SET_VM';
 const defaultVM = new VM();
+defaultVM.runtime.setMaxListeners(0);
 defaultVM.setCompatibilityMode(true);
 defaultVM.runtime.cloudOptions.limit = MAXIMUM_CLOUD_VARIABLES;
 defaultVM.attachStorage(storage);

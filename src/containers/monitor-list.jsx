@@ -53,17 +53,12 @@ MonitorList.propTypes = {
         width: PropTypes.number,
         height: PropTypes.number
     }),
-    monitorLayout: PropTypes.shape({
-        monitors: PropTypes.object,
-        savedMonitorPositions: PropTypes.object
-    }).isRequired,
     moveMonitorRect: PropTypes.func.isRequired,
     resetMonitorLayout: PropTypes.func
 };
 const mapStateToProps = state => ({
     customStageSize: state.scratchGui.customStageSize,
-    monitors: state.scratchGui.monitors,
-    monitorLayout: state.scratchGui.monitorLayout
+    monitors: state.scratchGui.monitors
 });
 const mapDispatchToProps = dispatch => ({
     moveMonitorRect: (id, x, y) => dispatch(moveMonitorRect(id, x, y)),

@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import VM from 'scratch-vm';
 import {setVariableValue} from '../lib/variable-utils';
-import {connect} from 'react-redux';
+import {formatMonitorValue, getMonitorValue} from '../lib/monitor-adapter.js';
 
 import SliderMonitorComponent from '../components/monitor/slider-monitor.jsx';
 
@@ -11,27 +11,43 @@ class SliderMonitor extends React.Component {
     constructor (props) {
         super(props);
         bindAll(this, [
+            'handleAfterExecute',
             'handleSliderUpdate'
         ]);
 
+        const rawValue = getMonitorValue(props.vm, props.id);
+        this.lastRawValue = rawValue;
         this.state = {
-            value: props.value
+            value: formatMonitorValue(rawValue)
         };
     }
-    componentWillReceiveProps (nextProps) {
-        if (this.state.value !== nextProps.value) {
-            this.setState({value: nextProps.value});
+    componentDidMount () {
+        this.props.vm.runtime.on('AFTER_EXECUTE', this.handleAfterExecute);
+    }
+    componentWillUnmount () {
+        this.props.vm.runtime.off('AFTER_EXECUTE', this.handleAfterExecute);
+    }
+    handleAfterExecute () {
+        const monitor = this.props.vm.runtime.getMonitorState().get(this.props.id);
+        if (!monitor || !monitor.visible || Object.is(monitor.value, this.lastRawValue)) {
+            return;
+        }
+        this.lastRawValue = monitor.value;
+        const nextValue = formatMonitorValue(monitor.value);
+        if (nextValue !== this.state.value) {
+            this.setState({value: nextValue});
         }
     }
     handleSliderUpdate (e) {
-        this.setState({value: Number(e.target.value)});
+        const numericValue = Number(e.target.value);
+        this.lastRawValue = numericValue;
+        this.setState({value: formatMonitorValue(numericValue)});
         const {vm, targetId, id: variableId} = this.props;
-        setVariableValue(vm, targetId, variableId, Number(e.target.value));
+        setVariableValue(vm, targetId, variableId, numericValue);
     }
     render () {
         const {
             vm,
-            value,
             ...props
         } = this.props;
         return (
@@ -45,15 +61,9 @@ class SliderMonitor extends React.Component {
 }
 
 SliderMonitor.propTypes = {
-    id: PropTypes.string,
+    id: PropTypes.string.isRequired,
     targetId: PropTypes.string,
-    value: PropTypes.oneOfType([
-        PropTypes.number,
-        PropTypes.string
-    ]),
-    vm: PropTypes.instanceOf(VM)
+    vm: PropTypes.instanceOf(VM).isRequired
 };
 
-const mapStateToProps = state => ({vm: state.scratchGui.vm});
-
-export default connect(mapStateToProps)(SliderMonitor);
+export default SliderMonitor;

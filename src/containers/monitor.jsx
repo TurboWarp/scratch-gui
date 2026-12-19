@@ -3,7 +3,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {injectIntl, intlShape, defineMessages} from 'react-intl';
 
-import monitorAdapter from '../lib/monitor-adapter.js';
+import {getMonitorMetadata} from '../lib/monitor-adapter.js';
 import MonitorComponent, {monitorModes} from '../components/monitor/monitor.jsx';
 import {addMonitorRect, getInitialPosition, resizeMonitorRect, removeMonitorRect} from '../reducers/monitor-layout';
 import {getVariable, setVariableValue} from '../lib/variable-utils';
@@ -33,6 +33,37 @@ const messages = defineMessages({
         id: 'gui.monitors.importListColumnPrompt'
     }
 });
+
+const getFreshMonitorLayout = (monitorLayout, monitorId, element) => {
+    if (Object.prototype.hasOwnProperty.call(monitorLayout.savedMonitorPositions, monitorId)) {
+        return monitorLayout;
+    }
+    const overlay = element.closest('.monitor-overlay');
+    if (!overlay) {
+        return monitorLayout;
+    }
+    const monitors = Object.assign({}, monitorLayout.monitors);
+    for (const el of overlay.querySelectorAll('[data-id]')) {
+        const id = el.getAttribute('data-id');
+        if (!Object.prototype.hasOwnProperty.call(monitors, id)) continue;
+        const existing = monitors[id];
+        const width = el.offsetWidth;
+        const height = el.offsetHeight;
+        if (width > 0 && height > 0) {
+            monitors[id] = {
+                upperStart: existing.upperStart,
+                lowerEnd: {
+                    x: existing.upperStart.x + width,
+                    y: existing.upperStart.y + height
+                }
+            };
+        }
+    }
+    return {
+        monitors,
+        savedMonitorPositions: monitorLayout.savedMonitorPositions
+    };
+};
 
 class Monitor extends React.Component {
     constructor (props) {
@@ -75,8 +106,8 @@ class Monitor extends React.Component {
             };
             this.props.addMonitorRect(this.props.id, rect, true /* savePosition */);
         } else { // Newly created user monitor
-            rect = getInitialPosition(
-                this.props.monitorLayout, this.props.id, this.lastWidth, this.lastHeight);
+            const layout = getFreshMonitorLayout(this.props.monitorLayout, this.props.id, this.element);
+            rect = getInitialPosition(layout, this.props.id, this.lastWidth, this.lastHeight);
             this.props.addMonitorRect(this.props.id, rect);
             this.props.vm.runtime.requestUpdateMonitor({
                 id: this.props.id,
@@ -212,7 +243,7 @@ class Monitor extends React.Component {
         downloadBlob(`${variable.name}.txt`, blob);
     }
     render () {
-        const monitorProps = monitorAdapter(this.props);
+        const monitorProps = getMonitorMetadata(this.props);
         const showSliderOption = availableModes(this.props.opcode).indexOf('slider') !== -1;
         const isList = this.props.mode === 'list';
         return (
@@ -236,6 +267,7 @@ class Monitor extends React.Component {
                     mode={this.props.mode}
                     targetId={this.props.targetId}
                     theme={this.props.theme}
+                    vm={this.props.vm}
                     width={this.props.width}
                     stageSize={this.props.stageSize}
                     onDragEnd={this.handleDragEnd}
@@ -276,14 +308,6 @@ Monitor.propTypes = {
     targetId: PropTypes.string,
     theme: PropTypes.instanceOf(Theme),
     toolboxXML: PropTypes.string,
-    value: PropTypes.oneOfType([
-        PropTypes.string,
-        PropTypes.number,
-        PropTypes.arrayOf(PropTypes.oneOfType([
-            PropTypes.string,
-            PropTypes.number
-        ]))
-    ]),
     vm: PropTypes.instanceOf(VM),
     width: PropTypes.number,
     x: PropTypes.number,
