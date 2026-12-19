@@ -13,7 +13,6 @@
   "scripts": {
     "build": "npm run clean && webpack --colors --bail",
     "clean": "rimraf ./build && mkdirp build && rimraf ./dist && mkdirp dist",
-    "prepublish": "node scripts/prepublish.mjs",
     "start": "webpack-dev-server",
     "test": "npm run test:lint && npm run test:unit",
     "test:lint": "eslint",
@@ -22,6 +21,7 @@
   },
   "dependencies": {
     "@microbit/microbit-universal-hex": "0.2.2",
+    "@turbowarp/firmware": "^1.0.0",
     "@turbowarp/jszip": "^4.0.0",
     "@turbowarp/nanolog": "^1.0.1",
     "@turbowarp/scratch-l10n": "^3.1001.0-202401241456-994097a5",
@@ -113,8 +113,7 @@
     "url-loader": "4.1.1",
     "webpack": "4.47.0",
     "webpack-cli": "3.3.12",
-    "webpack-dev-server": "3.11.2",
-    "yauzl": "2.10.0"
+    "webpack-dev-server": "3.11.2"
   },
   "overrides": {
     "webpack@4.47.0": {

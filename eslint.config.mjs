@@ -14,8 +14,7 @@ export default defineConfig(
         'src/addons/addons/',
         'src/addons/libraries/',
         'src/addons/api-libraries/',
-        'src/addons/generated/',
-        'src/generated/'
+        'src/addons/generated/'
     ]),
 
     {
