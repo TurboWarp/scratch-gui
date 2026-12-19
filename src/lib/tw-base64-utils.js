@@ -1,4 +1,7 @@
 export const base64ToArrayBuffer = base64 => {
+    if (typeof Uint8Array.fromBase64 === 'function') {
+        return Uint8Array.fromBase64(base64).buffer;
+    }
     const binaryString = atob(base64);
     const len = binaryString.length;
     const array = new Uint8Array(len);
@@ -9,11 +12,16 @@ export const base64ToArrayBuffer = base64 => {
 };
 
 export const arrayBufferToBase64 = buffer => {
-    let binary = '';
     const bytes = new Uint8Array(buffer);
-    const len = bytes.byteLength;
-    for (let i = 0; i < len; i++) {
-        binary += String.fromCharCode(bytes[i]);
+    if (typeof bytes.toBase64 === 'function') {
+        return bytes.toBase64();
     }
-    return btoa(binary);
+
+    const chunkSize = 3 * 8192;
+    let base64 = '';
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+        const chunk = bytes.subarray(i, i + chunkSize);
+        base64 += btoa(String.fromCharCode.apply(null, chunk));
+    }
+    return base64;
 };
