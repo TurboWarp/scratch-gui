@@ -189,6 +189,10 @@ module.exports = [
         module: {
             rules: base.module.rules.concat([
                 {
+                    resourceQuery: /raw/,
+                    type: 'asset/source'
+                },
+                {
                     test: /\.(svg|png|wav|mp3|gif|jpg|woff2|hex)$/,
                     type: 'asset',
                     parser: {
