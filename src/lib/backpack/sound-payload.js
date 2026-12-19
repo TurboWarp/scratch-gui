@@ -1,4 +1,4 @@
-import soundThumbnail from '!base64-loader!./sound-thumbnail.png';
+import soundThumbnail from '!!base64-loader!./sound-thumbnail.png';
 
 const soundPayload = sound => {
     const assetDataUrl = sound.asset.encodeDataURI();

@@ -31,9 +31,12 @@ const base = {
     mode: process.env.NODE_ENV === 'production' ? 'production' : 'development',
     devtool: process.env.SOURCEMAP || (process.env.NODE_ENV === 'production' ? false : 'cheap-module-source-map'),
     devServer: {
-        contentBase: path.resolve(__dirname, 'build'),
+        static: false,
         host: '0.0.0.0',
-        disableHostCheck: true,
+        allowedHosts: 'all',
+        client: {
+            overlay: false
+        },
         compress: true,
         port: process.env.PORT || 8601,
         headers: {
@@ -60,6 +63,15 @@ const base = {
         ),
         publicPath: root
     },
+    performance: {
+        hints: false
+    },
+    ignoreWarnings: [
+        {
+            module: /react-virtualized/,
+            message: /bpfrpt_proptype_WindowScroller/
+        }
+    ],
     resolve: {
         symlinks: false,
         alias: {
@@ -73,6 +85,7 @@ const base = {
             include: [
                 path.resolve(__dirname, 'src'),
                 /node_modules[\\/]scratch-[^\\/]+[\\/]src/,
+                /node_modules[\\/](htmlparser2|domhandler|domutils|dom-serializer|entities)[\\/]/,
                 /node_modules[\\/]pify/,
                 /node_modules[\\/]@vernier[\\/]godirect/
             ],
@@ -94,21 +107,22 @@ const base = {
             }, {
                 loader: 'css-loader',
                 options: {
-                    modules: true,
-                    importLoaders: 1,
-                    localIdentName: '[name]_[local]_[hash:base64:5]',
-                    camelCase: true
+                    modules: {
+                        localIdentName: '[name]_[local]_[hash:base64:5]',
+                        namedExport: false,
+                        exportLocalsConvention: 'camelCase'
+                    },
+                    importLoaders: 1
                 }
             }, {
                 loader: 'postcss-loader',
                 options: {
-                    ident: 'postcss',
-                    plugins: function () {
-                        return [
+                    postcssOptions: {
+                        plugins: [
                             postcssImport,
                             postcssVars,
                             autoprefixer
-                        ];
+                        ]
                     }
                 }
             }]
@@ -151,17 +165,21 @@ module.exports = [
             'credits': './src/playground/credits/credits.jsx'
         },
         output: {
-            path: path.resolve(__dirname, 'build')
+            path: path.resolve(__dirname, 'build'),
+            clean: true
         },
         module: {
             rules: base.module.rules.concat([
                 {
                     test: /\.(svg|png|wav|mp3|gif|jpg|woff2|hex)$/,
-                    loader: 'url-loader',
-                    options: {
-                        limit: 2048,
-                        outputPath: 'static/assets/',
-                        esModule: false
+                    type: 'asset',
+                    parser: {
+                        dataUrlCondition: {
+                            maxSize: 2048
+                        }
+                    },
+                    generator: {
+                        filename: 'static/assets/[contenthash][ext]'
                     }
                 }
             ])
@@ -176,7 +194,6 @@ module.exports = [
         },
         plugins: base.plugins.concat([
             new webpack.DefinePlugin({
-                'process.env.NODE_ENV': `"${process.env.NODE_ENV}"`,
                 'process.env.DEBUG': Boolean(process.env.DEBUG),
                 'process.env.ENABLE_SERVICE_WORKER': JSON.stringify(process.env.ENABLE_SERVICE_WORKER || ''),
                 'process.env.ROOT': JSON.stringify(root),
