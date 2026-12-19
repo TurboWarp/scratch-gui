@@ -83,6 +83,10 @@ class Theme {
         this.gui = Object.prototype.hasOwnProperty.call(GUI_MAP, gui) ? gui : GUI_DEFAULT;
         /** @readonly */
         this.blocks = Object.prototype.hasOwnProperty.call(BLOCKS_MAP, blocks) ? blocks : BLOCKS_DEFAULT;
+
+        this._guiColors = null;
+        this._blockColors = null;
+        this._blockColorsSource = null;
     }
 
     static light = new Theme(ACCENT_DEFAULT, GUI_LIGHT, BLOCKS_DEFAULT);
@@ -105,21 +109,29 @@ class Theme {
     }
 
     getGuiColors () {
-        return defaultsDeep(
-            {},
-            ACCENT_MAP[this.accent].guiColors,
-            GUI_MAP[this.gui].guiColors,
-            guiLight.guiColors
-        );
+        if (!this._guiColors) {
+            this._guiColors = defaultsDeep(
+                {},
+                ACCENT_MAP[this.accent].guiColors,
+                GUI_MAP[this.gui].guiColors,
+                guiLight.guiColors
+            );
+        }
+        return this._guiColors;
     }
 
     getBlockColors () {
-        return defaultsDeep(
-            {},
-            ACCENT_MAP[this.accent].blockColors,
-            GUI_MAP[this.gui].blockColors,
-            BLOCKS_MAP[this.blocks].colors
-        );
+        const blockColors = BLOCKS_MAP[this.blocks].colors;
+        if (!this._blockColors || this._blockColorsSource !== blockColors) {
+            this._blockColorsSource = blockColors;
+            this._blockColors = defaultsDeep(
+                {},
+                ACCENT_MAP[this.accent].blockColors,
+                GUI_MAP[this.gui].blockColors,
+                blockColors
+            );
+        }
+        return this._blockColors;
     }
 
     getExtensions () {
