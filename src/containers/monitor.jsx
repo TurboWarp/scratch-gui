@@ -54,11 +54,15 @@ class Monitor extends React.Component {
         this.state = {
             sliderPrompt: false
         };
+        this.lastWidth = 0;
+        this.lastHeight = 0;
     }
     componentDidMount () {
         let rect;
 
         const isNum = num => typeof num === 'number' && !isNaN(num);
+        this.lastWidth = this.element.offsetWidth;
+        this.lastHeight = this.element.offsetHeight;
 
         // Load the VM provided position if not loaded already
         // If a monitor has numbers for the x and y positions, load the saved position.
@@ -67,12 +71,12 @@ class Monitor extends React.Component {
             !this.props.monitorLayout.savedMonitorPositions[this.props.id]) {
             rect = {
                 upperStart: {x: this.props.x, y: this.props.y},
-                lowerEnd: {x: this.props.x + this.element.offsetWidth, y: this.props.y + this.element.offsetHeight}
+                lowerEnd: {x: this.props.x + this.lastWidth, y: this.props.y + this.lastHeight}
             };
             this.props.addMonitorRect(this.props.id, rect, true /* savePosition */);
         } else { // Newly created user monitor
             rect = getInitialPosition(
-                this.props.monitorLayout, this.props.id, this.element.offsetWidth, this.element.offsetHeight);
+                this.props.monitorLayout, this.props.id, this.lastWidth, this.lastHeight);
             this.props.addMonitorRect(this.props.id, rect);
             this.props.vm.runtime.requestUpdateMonitor({
                 id: this.props.id,
@@ -102,7 +106,13 @@ class Monitor extends React.Component {
         if (!this.props.draggable) {
             return;
         }
-        this.props.resizeMonitorRect(this.props.id, this.element.offsetWidth, this.element.offsetHeight);
+        const width = this.element.offsetWidth;
+        const height = this.element.offsetHeight;
+        if (width !== this.lastWidth || height !== this.lastHeight) {
+            this.lastWidth = width;
+            this.lastHeight = height;
+            this.props.resizeMonitorRect(this.props.id, width, height);
+        }
     }
     componentWillUnmount () {
         this.props.removeMonitorRect(this.props.id);
