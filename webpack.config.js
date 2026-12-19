@@ -1,4 +1,5 @@
 const defaultsDeep = require('lodash.defaultsdeep');
+const fs = require('fs');
 const path = require('path');
 const webpack = require('webpack');
 
@@ -93,11 +94,28 @@ const base = {
                 // Explicitly disable babelrc so we don't catch various config
                 // in much lower dependencies.
                 babelrc: false,
-                plugins: [
-                    ['react-intl', {
-                        messagesDir: './translations/messages/'
-                    }]],
-                presets: ['@babel/preset-env', '@babel/preset-react']
+                overrides: [{
+                    test: [
+                        path.resolve(__dirname, 'src'),
+                        /node_modules[\\/]scratch-paint[\\/]src/
+                    ],
+                    plugins: [
+                        ['formatjs', {
+                            onMsgExtracted: (filename, messages) => {
+                                if (messages.length === 0) return;
+                                const outputPath = path.join(
+                                    __dirname, 'translations/messages', path.relative(__dirname, filename)
+                                ).replace(/\.jsx?$/, '.json');
+                                fs.mkdirSync(path.dirname(outputPath), {recursive: true});
+                                fs.writeFileSync(outputPath, JSON.stringify(messages, null, 2));
+                            }
+                        }]
+                    ]
+                }],
+                presets: [
+                    '@babel/preset-env',
+                    ['@babel/preset-react', {runtime: 'classic'}]
+                ]
             }
         },
         {

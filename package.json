@@ -93,12 +93,13 @@
     "react-dom": "^16.0.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.21",
-    "@babel/preset-env": "^7.29.20",
-    "@babel/preset-react": "^7.29.17",
+    "@babel/core": "^8.1.9",
+    "@babel/preset-env": "^8.1.5",
+    "@babel/preset-react": "^8.1.5",
     "@eslint/compat": "2.1.1",
     "@eslint/js": "10.0.1",
     "babel-loader": "^10.1.1",
+    "babel-plugin-formatjs": "^13.0.11",
     "eslint": "10.17.0",
     "eslint-plugin-react": "7.37.5",
     "file-loader": "6.2.0",
