@@ -32,7 +32,6 @@ const MonitorList = props => (
                     params={monitorData.params}
                     spriteName={monitorData.spriteName}
                     targetId={monitorData.targetId}
-                    value={monitorData.value}
                     width={monitorData.width}
                     x={monitorData.x}
                     y={monitorData.y}

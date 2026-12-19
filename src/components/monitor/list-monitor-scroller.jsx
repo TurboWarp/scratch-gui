@@ -81,20 +81,34 @@ class ListMonitorScroller extends React.Component {
         );
     }
     render () {
-        const {height, values, width, activeIndex, activeValue} = this.props;
+        const {
+            height,
+            values,
+            width,
+            activeIndex,
+            activeValue,
+            categoryColor,
+            draggable,
+            onRowsRendered,
+            version
+        } = this.props;
         // Keep the active index in view if defined, else must be undefined for List component
         const scrollToIndex = activeIndex === null ? undefined : activeIndex;
         return (
             <List
                 activeIndex={activeIndex}
                 activeValue={activeValue}
+                categoryColor={categoryColor}
+                draggable={draggable}
                 height={(height) - 42 /* Header/footer size, approx */}
                 noRowsRenderer={this.noRowsRenderer}
+                onRowsRendered={onRowsRendered}
                 rowCount={values.length}
                 rowHeight={24 /* Row size is same for all rows */}
                 rowRenderer={this.rowRenderer}
                 scrollToIndex={scrollToIndex}
                 values={values}
+                version={version}
                 width={width}
             />
         );
@@ -116,10 +130,12 @@ ListMonitorScroller.propTypes = {
     onInput: PropTypes.func,
     onKeyPress: PropTypes.func,
     onRemove: PropTypes.func,
+    onRowsRendered: PropTypes.func,
     values: PropTypes.arrayOf(PropTypes.oneOfType([
         PropTypes.string,
         PropTypes.number
     ])),
+    version: PropTypes.number,
     width: PropTypes.number
 };
 export default ListMonitorScroller;
