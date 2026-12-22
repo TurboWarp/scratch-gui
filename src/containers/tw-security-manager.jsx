@@ -73,10 +73,6 @@ const isAlwaysTrustedForFetching = parsed => (
     parsed.origin === 'https://gist.githubusercontent.com' ||
     parsed.origin === 'https://api.github.com' ||
 
-    // GitLab API
-    // GitLab Pages allows redirects, so not included here.
-    parsed.origin === 'https://gitlab.com' ||
-
     // Sourcehut Pages
     parsed.origin.endsWith('.srht.site') ||
 
