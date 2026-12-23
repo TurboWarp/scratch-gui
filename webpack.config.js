@@ -79,6 +79,11 @@ const base = {
             'text-encoding$': path.resolve(__dirname, 'src/lib/tw-text-encoder')
         }
     },
+    snapshot: {
+        unmanagedPaths: [
+            /[\\/]node_modules[\\/](@turbowarp[\\/])?scratch-/
+        ]
+    },
     module: {
         rules: [{
             test: /\.jsx?$/,
