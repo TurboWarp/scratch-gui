@@ -25,7 +25,7 @@ const soundPayload = sound => {
         payload.body = assetDataUrl.replace('data:audio/x-wav;base64,', '');
         break;
     default:
-        alert(`Cannot serialize for format: ${assetDataFormat}`);
+        throw new Error(`Cannot serialize for format: ${assetDataFormat}`);
     }
 
     // Return a promise to make it consistent with other payload constructors like costume-payload
