@@ -208,6 +208,12 @@ module.exports = [
             ])
         },
         optimization: {
+            minimizeOptions: {
+                javascript: {
+                    ecma: 2017,
+                    compress: {passes: 2}
+                }
+            },
             splitChunks: {
                 chunks: 'all',
                 minChunks: 2,
