@@ -346,8 +346,8 @@ const createRestorePoint = (
             const assetStore = transaction.objectStore(ASSET_STORE);
             const keyRequest = assetStore.getAllKeys();
             keyRequest.onsuccess = () => {
-                const savedAssets = keyRequest.result;
-                const missingAssets = projectAssetIDs.filter(assetId => !savedAssets.includes(assetId));
+                const savedAssets = new Set(keyRequest.result);
+                const missingAssets = projectAssetIDs.filter(assetId => !savedAssets.has(assetId));
                 writeMissingAssets(missingAssets);
             };
         };
