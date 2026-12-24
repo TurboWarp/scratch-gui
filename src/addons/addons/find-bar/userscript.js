@@ -217,7 +217,7 @@ export default async function ({ addon, msg, console }) {
 
     getScratchBlocks() {
       let myBlocks = [];
-      let myBlocksByProcCode = {};
+      let myBlocksByProcCode = Object.create(null);
 
       let topBlocks = this.workspace.getTopBlocks();
 
