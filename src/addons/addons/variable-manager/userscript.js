@@ -95,7 +95,9 @@ export default async function ({ addon, console, msg }) {
       let newValue;
       let maxSafeLength;
       if (this.scratchVariable.type === "list") {
-        newValue = this.scratchVariable.value.join("\n");
+        // Reading .value of a list that WebAssembly uses is slow because it moves all items.
+        const { scratchVariable } = this;
+        newValue = (scratchVariable.peek ? scratchVariable.peek() : scratchVariable.value).join("\n");
         maxSafeLength = 5000000;
       } else {
         newValue = this.scratchVariable.value;
