@@ -337,6 +337,12 @@ const TWStateManager = function (WrappedComponent) {
                 });
             }
 
+            if (urlParams.has('wasm')) {
+                this.props.vm.setCompilerOptions({
+                    wasm: true
+                });
+            }
+
             if (urlParams.has('clones')) {
                 const clones = +urlParams.get('clones');
                 if (Number.isNaN(clones) || clones < 0) {
@@ -448,6 +454,12 @@ const TWStateManager = function (WrappedComponent) {
                     searchParams.delete('nocompile');
                 }
 
+                if (compilerOptions.wasm) {
+                    searchParams.set('wasm', '');
+                } else {
+                    searchParams.delete('wasm');
+                }
+
                 if (this.props.isPlayerOnly) {
                     if (compilerOptions.warpTimer) {
                         searchParams.set('stuck', '');
@@ -551,7 +563,8 @@ const TWStateManager = function (WrappedComponent) {
         projectId: PropTypes.string,
         compilerOptions: PropTypes.shape({
             enabled: PropTypes.bool,
-            warpTimer: PropTypes.bool
+            warpTimer: PropTypes.bool,
+            wasm: PropTypes.bool
         }),
         runtimeOptions: PropTypes.shape({
             miscLimits: PropTypes.bool,
