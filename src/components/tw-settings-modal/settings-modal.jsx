@@ -293,6 +293,26 @@ const WarpTimer = props => (
     />
 );
 
+const WebAssemblySetting = props => (
+    <BooleanSetting
+        {...props}
+        label={
+            <FormattedMessage
+                defaultMessage="WebAssembly"
+                description="WebAssembly setting"
+                id="tw.settingsModal.wasm"
+            />
+        }
+        help={
+            <FormattedMessage
+                defaultMessage="Makes most projects run faster."
+                description="WebAssembly setting help"
+                id="tw.settingsModal.wasmHelp"
+            />
+        }
+    />
+);
+
 const DisableCompiler = props => (
     <BooleanSetting
         {...props}
@@ -484,6 +504,10 @@ const SettingsModalComponent = props => (
                     {...props}
                 />
             )}
+            <WebAssemblySetting
+                value={props.wasm}
+                onChange={props.onWasmChange}
+            />
             <DisableCompiler
                 value={props.disableCompiler}
                 onChange={props.onDisableCompilerChange}
@@ -516,6 +540,8 @@ SettingsModalComponent.propTypes = {
     onRemoveLimitsChange: PropTypes.func,
     warpTimer: PropTypes.bool,
     onWarpTimerChange: PropTypes.func,
+    wasm: PropTypes.bool,
+    onWasmChange: PropTypes.func,
     disableCompiler: PropTypes.bool,
     onDisableCompilerChange: PropTypes.func
 };

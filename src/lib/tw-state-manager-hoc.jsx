@@ -337,9 +337,9 @@ const TWStateManager = function (WrappedComponent) {
                 });
             }
 
-            if (urlParams.has('wasm')) {
+            if (urlParams.has('nowasm')) {
                 this.props.vm.setCompilerOptions({
-                    wasm: true
+                    wasm: false
                 });
             }
 
@@ -455,9 +455,7 @@ const TWStateManager = function (WrappedComponent) {
                 }
 
                 if (compilerOptions.wasm) {
-                    searchParams.set('wasm', '');
-                } else {
-                    searchParams.delete('wasm');
+                    searchParams.delete('nowasm');
                 }
 
                 if (this.props.isPlayerOnly) {

@@ -27,6 +27,7 @@ class UsernameModal extends React.Component {
             'handleRemoveFencingChange',
             'handleRemoveLimitsChange',
             'handleWarpTimerChange',
+            'handleWasmChange',
             'handleStageWidthChange',
             'handleStageHeightChange',
             'handleDisableCompilerChange',
@@ -70,6 +71,11 @@ class UsernameModal extends React.Component {
             warpTimer: e.target.checked
         });
     }
+    handleWasmChange (e) {
+        this.props.vm.setCompilerOptions({
+            wasm: e.target.checked
+        });
+    }
     handleDisableCompilerChange (e) {
         this.props.vm.setCompilerOptions({
             enabled: !e.target.checked
@@ -101,6 +107,7 @@ class UsernameModal extends React.Component {
                 onRemoveFencingChange={this.handleRemoveFencingChange}
                 onRemoveLimitsChange={this.handleRemoveLimitsChange}
                 onWarpTimerChange={this.handleWarpTimerChange}
+                onWasmChange={this.handleWasmChange}
                 onStageWidthChange={this.handleStageWidthChange}
                 onStageHeightChange={this.handleStageHeightChange}
                 onDisableCompilerChange={this.handleDisableCompilerChange}
@@ -139,6 +146,7 @@ UsernameModal.propTypes = {
     removeFencing: PropTypes.bool,
     removeLimits: PropTypes.bool,
     warpTimer: PropTypes.bool,
+    wasm: PropTypes.bool,
     customStageSize: PropTypes.shape({
         width: PropTypes.number,
         height: PropTypes.number
@@ -156,6 +164,7 @@ const mapStateToProps = state => ({
     removeFencing: !state.scratchGui.tw.runtimeOptions.fencing,
     removeLimits: !state.scratchGui.tw.runtimeOptions.miscLimits,
     warpTimer: state.scratchGui.tw.compilerOptions.warpTimer,
+    wasm: state.scratchGui.tw.compilerOptions.wasm,
     customStageSize: state.scratchGui.customStageSize,
     disableCompiler: !state.scratchGui.tw.compilerOptions.enabled
 });

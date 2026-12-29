@@ -27,7 +27,7 @@ export const initialState = {
     compilerOptions: {
         enabled: true,
         warpTimer: false,
-        wasm: false
+        wasm: true
     },
     runtimeOptions: {
         maxClones: 300,

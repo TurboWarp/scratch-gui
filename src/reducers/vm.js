@@ -6,6 +6,9 @@ const SET_VM = 'scratch-gui/vm/SET_VM';
 const defaultVM = new VM();
 defaultVM.runtime.setMaxListeners(0);
 defaultVM.setCompatibilityMode(true);
+defaultVM.setCompilerOptions({
+    wasm: true
+});
 defaultVM.runtime.cloudOptions.limit = MAXIMUM_CLOUD_VARIABLES;
 defaultVM.attachStorage(storage);
 const initialState = defaultVM;
