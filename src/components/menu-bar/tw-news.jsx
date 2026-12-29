@@ -5,9 +5,9 @@ import CloseButton from '../close-button/close-button.jsx';
 import styles from './tw-news.css';
 
 const LOCAL_STORAGE_KEY = 'tw:closedNews';
-const NEWS_ID = 'chromium-file-pickers-2';
+const NEWS_ID = 'wasm-slop';
 
-const newsAppliesToUser = () => hasChromium157FilePickerBug();
+const newsAppliesToUser = () => true;
 
 const NewsBody = () => (
     <div
@@ -15,10 +15,16 @@ const NewsBody = () => (
         lang="en"
     >
         <div>
-            {'A bug in Chrome 157 and Edge 157 broke our open and save file dialogs.'}
+            {'This is an experiment to see how fast projects can run if we just let AI make whatever changes it wants.'}
         </div>
         <div>
-            {'Until you update to 158 or newer, saving projects will always download a new copy of your project instead of overwriting the original file.'}
+            {'The code is slop and will never be merged into the real TurboWarp.'}
+        </div>
+        <div>
+            {'Unfortunately, the AI were able to make most projects run at least twice as fast so it\'s hard to completely discard.'}
+        </div>
+        <div>
+            {'We are examining the changes it made to find the good ideas, refining them, and then putting them into the real TurboWarp.'}
         </div>
     </div>
 );
@@ -43,7 +49,8 @@ class TWNews extends React.Component {
     constructor (props) {
         super(props);
         this.state = {
-            closed: getIsClosedInLocalStorage() || !newsAppliesToUser()
+            closed: false
+            // closed: getIsClosedInLocalStorage() || !newsAppliesToUser()
         };
         this.handleClose = this.handleClose.bind(this);
     }
